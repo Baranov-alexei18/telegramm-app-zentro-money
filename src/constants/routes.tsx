@@ -10,6 +10,7 @@ import { TransactionsPage } from '@/pages/transactions';
 import { LayoutApp } from '../components/base-layout';
 import { AuthPage } from '../pages/auth';
 import { HomePage } from '../pages/home';
+import { JoinRoomPage } from '../pages/join-room';
 import { NotFoundPage } from '../pages/not-found';
 import { RoomsPage } from '../pages/rooms';
 import { ROUTE_PATHS } from './route-path';
@@ -31,6 +32,7 @@ export const router = createBrowserRouter([
       { path: ROUTE_PATHS.profile, element: <ProfilePage /> },
     ],
   },
+  { path: `${ROUTE_PATHS.join}/:roomId`, element: <JoinRoomPage /> },
   { path: ROUTE_PATHS.auth, element: <AuthPage /> },
   { path: ROUTE_PATHS.register, element: <RegisterPage /> },
   { path: '*', element: <NotFoundPage /> },

@@ -1,0 +1,28 @@
+.wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 420px;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.text {
+  margin: 0;
+  color: var(--color-muted);
+}

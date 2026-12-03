@@ -39,3 +39,8 @@ dist-ssr
 
 # Local AI knowledge graph
 docs/knowledge-graph.md
+
+# Designer canvases live in the repo and stay untracked
+/designs/
+*.canvas.tsx
+*.canvas.data.json

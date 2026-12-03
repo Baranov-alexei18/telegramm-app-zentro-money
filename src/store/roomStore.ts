@@ -9,6 +9,7 @@ import { TRANSACTION_TYPE } from '@/constants/transaction-type';
 import { canSwitchRoomKind, ROOM_KIND_SWITCH_BLOCKED_MESSAGE } from '@/lib/can-switch-room-kind';
 import { getRoomJoinLimitError } from '@/lib/get-room-join-limit-error';
 import { mergeRoomPreservingTransactions, syncRoomInList } from '@/lib/merge-room-data';
+import { resolveRoomInvite, ROOM_INVITE_NOT_FOUND_MESSAGE } from '@/lib/resolve-room-invite';
 import { resolveRoomKind } from '@/lib/resolve-room-kind';
 import { transactionRepository } from '@/lib/transaction-repository';
 import { applyRoomAdminTransfer } from '@/lib/transfer-room-admin-members';
@@ -17,6 +18,7 @@ import { createCategory } from '@/services/firebase/createCategory';
 import { deleteCategoryById } from '@/services/firebase/deleteCategoryById';
 import { deleteUserFromRoom } from '@/services/firebase/deleteUserFromRoom';
 import { ensureRoomKind as persistMissingRoomKind } from '@/services/firebase/ensureRoomKind';
+import { getRoomById } from '@/services/firebase/getRoomById';
 import { getRoomUsers } from '@/services/firebase/getRoomUsers';
 import { getUserRooms } from '@/services/firebase/getUserRooms';
 import { joinUserToRoom } from '@/services/firebase/joinUserToRoom';
@@ -69,6 +71,7 @@ type RoomStoreState = {
   updateTransaction: (data: TransactionProps) => Promise<void>;
   deleteTransaction: (transactionId: string) => Promise<void>;
   addUserToRoom: (userId: string) => Promise<void>;
+  joinRoomByInvite: (roomId: string) => Promise<RoomType>;
   removeUserFromRoom: (userId: string) => Promise<void>;
   transferRoomAdmin: (targetUserId: string) => Promise<void>;
   removeNotification: (userId: string) => Promise<void>;
@@ -633,6 +636,68 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
         },
         { timeout: 1500 }
       );
+    }
+  },
+
+  joinRoomByInvite: async (roomId) => {
+    const userId = useUserStore.getState().user?.id;
+
+    if (!userId) {
+      throw new Error('Нужно войти');
+    }
+
+    const room = await getRoomById(roomId);
+    const decision = resolveRoomInvite(room, userId);
+
+    if (!room || decision.status === 'reject') {
+      const message =
+        decision.status === 'reject' ? decision.message : ROOM_INVITE_NOT_FOUND_MESSAGE;
+      notificationManager.add({ title: message, type: 'error' }, { timeout: 2000 });
+      throw new Error(message);
+    }
+
+    const rememberRoom = (nextRoom: RoomType) => {
+      set((state) => {
+        const exists = state.userRooms.some((item) => item.roomId === nextRoom.roomId);
+
+        return {
+          userRooms: exists
+            ? syncRoomInList(state.userRooms, nextRoom)
+            : [...state.userRooms, nextRoom],
+        };
+      });
+    };
+
+    if (decision.status === 'open') {
+      rememberRoom(room);
+      return room;
+    }
+
+    try {
+      const data = await joinUserToRoom(userId, room);
+
+      if (!data?.members) {
+        throw new Error('Не удалось войти в комнату');
+      }
+
+      const nextRoom: RoomType = {
+        ...room,
+        members: data.members,
+        notifications: data.notifications,
+      };
+
+      rememberRoom(nextRoom);
+      return nextRoom;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Не удалось войти в комнату';
+
+      if (message === 'Пользователь уже в комнате') {
+        rememberRoom(room);
+        return room;
+      }
+
+      notificationManager.add({ title: message, type: 'error' }, { timeout: 2000 });
+      throw new Error(message);
     }
   },
 

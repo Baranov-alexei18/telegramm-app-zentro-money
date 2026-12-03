@@ -9,6 +9,7 @@ import { notificationManager } from '@/components/shared/toast/utils';
 import { RoomKind } from '@/constants/room-kind';
 import { RoomUserRole } from '@/constants/room-roles';
 import { useRoomAccess } from '@/hooks/useRoomAccess';
+import { buildRoomInviteLink } from '@/lib/build-room-invite-link';
 import { getRoomJoinLimitError } from '@/lib/get-room-join-limit-error';
 import { getRoomMemberLimit } from '@/lib/get-room-member-limit';
 import { resolveRoomKind } from '@/lib/resolve-room-kind';
@@ -53,11 +54,13 @@ export const MembersPanel = ({
       return;
     }
 
+    const inviteLink = buildRoomInviteLink(window.location.origin, room?.roomId || '');
+
     try {
-      await navigator.clipboard.writeText(room?.roomId || '');
+      await navigator.clipboard.writeText(inviteLink);
     } catch {
       const textarea = document.createElement('textarea');
-      textarea.value = room?.roomId || '';
+      textarea.value = inviteLink;
       document.body.appendChild(textarea);
       textarea.select();
       document.execCommand('copy');

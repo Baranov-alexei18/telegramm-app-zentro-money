@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 
 import { AuthForm } from '@/components/forms/auth-form';
 import { notificationManager } from '@/components/shared/toast/utils';
-import { ROUTE_PATHS } from '@/constants/route-path';
+import { getPostAuthPath } from '@/lib/pending-room-invite';
 import { getDataUserById } from '@/services/firebase/getDataUserById';
 import { loginUser } from '@/services/firebase/loginUser';
 import { useUserStore } from '@/store/userStore';
@@ -17,7 +17,7 @@ export const AuthPage = () => {
 
   useEffect(() => {
     if (user?.id) {
-      navigate(ROUTE_PATHS.main);
+      navigate(getPostAuthPath());
     }
   }, [navigate, user]);
 
@@ -29,7 +29,7 @@ export const AuthPage = () => {
 
       useUserStore.setState({ user: userData, error: null });
 
-      navigate(ROUTE_PATHS.main);
+      navigate(getPostAuthPath());
     } catch (err: any) {
       notificationManager.add(
         {

@@ -1,6 +1,5 @@
 import { arrayUnion, doc, getDoc, updateDoc } from 'firebase/firestore';
 
-import { notificationManager } from '@/components/shared/toast/utils';
 import { COLLECTION_ROOM, COLLECTION_USER } from '@/constants/db';
 import { RoomUserRole } from '@/constants/room-roles';
 import { getRoomJoinLimitError } from '@/lib/get-room-join-limit-error';
@@ -49,13 +48,8 @@ export const joinUserToRoom = async (userId: string, room: RoomType) => {
       members: updatedMembers,
       notifications: updatedNotifications,
     };
-  } catch (err: any) {
-    notificationManager.add(
-      {
-        title: err.message,
-        type: 'ok',
-      },
-      { timeout: 1000 }
-    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Не удалось войти в комнату';
+    throw new Error(message);
   }
 };
