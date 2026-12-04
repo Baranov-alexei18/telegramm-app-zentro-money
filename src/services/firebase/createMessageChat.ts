@@ -15,6 +15,7 @@ export const createMessageChat = async (user: UserType, roomId: string, text: st
       createdAt: serverTimestamp(),
     });
   } catch (error) {
-    console.error('Ошибка при создании комнаты:', error);
+    console.error('Ошибка при отправке сообщения:', error);
+    throw new Error('Не удалось отправить сообщение');
   }
 };

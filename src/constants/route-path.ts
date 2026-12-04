@@ -6,6 +6,7 @@ export const ROUTE_PATHS = {
   statistics: '/statistics',
   transactions: '/transactions',
   profile: '/profile',
+  join: '/join',
   auth: '/auth',
   register: '/register',
 };

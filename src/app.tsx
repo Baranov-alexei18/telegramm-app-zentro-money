@@ -1,15 +1,15 @@
 import { StrictMode, useEffect } from 'react';
 import { RouterProvider } from 'react-router';
-import { onAuthStateChanged } from 'firebase/auth';
 
 import { AppLoader } from '@/components/app-loader';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { OfflineBanner } from '@/components/offline-banner';
 import { Toasts } from '@/components/shared/toast';
 import { notificationManager } from '@/components/shared/toast/utils';
+import { TransactionKitten } from '@/components/transaction-kitten';
 import { router } from '@/constants/routes';
-import { auth } from '@/services/firebase/config';
 import { getDataUserById } from '@/services/firebase/getDataUserById';
+import { subscribeToAuthState } from '@/services/firebase/subscribeToAuthState';
 import { syncGoogleUser } from '@/services/google/syncGoogleUser';
 import { getTelegramUser } from '@/services/telegram/getTelegramUser';
 import { syncTelegramUser } from '@/services/telegram/syncTelegramUser';
@@ -23,11 +23,11 @@ export const App = () => {
   useEffect(() => {
     setLoading(true);
 
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    const unsubscribe = subscribeToAuthState(async (firebaseUser) => {
       try {
         if (firebaseUser) {
           const userFromGoogle = await syncGoogleUser({
-            id: firebaseUser.uid,
+            id: firebaseUser.id,
             firstName: firebaseUser.displayName || '',
             lastName: '',
             email: firebaseUser.email || undefined,
@@ -86,6 +86,7 @@ export const App = () => {
         <RouterProvider router={router} />
 
         <Toasts />
+        <TransactionKitten />
       </ErrorBoundary>
     </StrictMode>
   );

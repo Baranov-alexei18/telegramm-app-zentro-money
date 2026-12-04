@@ -13,6 +13,7 @@ Project documentation, including skills in `.cursor/`, is written in English.
 - **Code Style Guide**: See [`docs/code-style.md`](docs/code-style.md) for the complete project code style (naming conventions, `type` vs `interface`, component patterns, `src/lib/` testing rules, and CSS Modules standards).
 - **Offline Transactions & Outbox Sync**: See [`docs/offline-transactions.md`](docs/offline-transactions.md) for the Outbox v2 architecture, command coalescing rules, Lie-Fi timeout handling, and adapter extension guide.
 - **Architecture & Entity Map**: See [`docs/knowledge-graph.md`](docs/knowledge-graph.md) for the complete visual knowledge graph (layered architecture, Firestore/IndexedDB ER diagram, route-to-component tree, store-to-service dependencies, and end-to-end runtime sequences).
+- **Feature team**: Product changes follow [`.cursor/skills/feature-team/SKILL.md`](.cursor/skills/feature-team/SKILL.md). An analyst brief comes before slices and code. A screen change also follows [`.cursor/skills/designer/SKILL.md`](.cursor/skills/designer/SKILL.md): the preliminary design is a Cursor canvas in `designs/`, which is gitignored and must not be committed. UI code starts after the user accepts that canvas. The user accepts the change on the local stand (`yarn start`); there is no staging environment. `yarn test`, `yarn lint`, and `yarn build` do not authorize a commit. Commit only after the user confirms the local stand and asks to commit (one slice, one commit). Push and pull requests only when the user asks after that commit.
 
 ---
 
@@ -119,16 +120,17 @@ Always reference collection names from `@/constants/db` (`COLLECTION_USER`, `COL
 
 ### Authentication Flow (`src/app.tsx` & `ProtectedLayout`)
 
-1. `onAuthStateChanged(auth, ...)` checks for an active Firebase Auth user (Email/Password or Google OAuth), syncs their document via `syncGoogleUser`, and loads profile data via `getDataUserById`.
+1. `subscribeToAuthState` (`src/services/firebase/subscribeToAuthState.ts`) reports the Firebase Auth user (Email/Password or Google OAuth) to `App`. The app syncs the document via `syncGoogleUser` and loads profile data via `getDataUserById`. Google sign-in itself is `signInWithGoogle`.
 2. If no Firebase session exists, `getTelegramUser()` inspects `window.Telegram?.WebApp?.initDataUnsafe?.user` and syncs the Telegram user via `syncTelegramUser`.
-3. `ProtectedLayout` guards authenticated routes (`/`, `/rooms`, `/room/:id`, `/room/:id/transactions`, `/room/:id/statistics`, `/profile`) and redirects unauthenticated visitors to `/auth`.
+3. `ProtectedLayout` guards authenticated routes (`/`, `/rooms`, `/room/:id`, `/room/:id/transactions`, `/room/:id/statistics`, `/profile`) and redirects unauthenticated visitors to `/auth`. Sign-out calls `signOutUser` and returns the person to `/auth`.
+4. An invite link (`/join/:roomId`) stays outside that guard. The page stores the room id, sends a signed-out visitor through `/auth` or `/register`, and after email, Google, or Telegram sign-in returns them to the link. A signed-in person joins immediately as `base_user` and opens the room.
 
 ### Role-Based Access Control (RBAC)
 
 - Roles (`RoomUserRole` in `@/constants/room-roles`): `ADMIN` (`'admin'`) and `USER` (`'base_user'`).
-- Permissions (`PermissionRoom` in `@/types/room`) are mapped in `ROLE_ROOM_MATRIX` (`@/constants/role-room-matrix`) and evaluated via `canInRoom()` / `useRoomAccess()`:
-  - **`ADMIN`**: Full access to room join notifications, category CRUD, removing members, and modifying/deleting any transaction. The current admin can instantly transfer their own admin role to one other `base_user` in the room (`transferRoomAdmin` in `useRoomStore` and `src/services/firebase/transferRoomAdmin.ts`). The caller becomes `base_user`. Other admins are unchanged. A non-admin cannot start the transfer. Chat access does not change.
-  - **`USER`**: Can create transactions and modify/delete **only their own** transactions (`transaction.userId === user.id`). Cannot transfer the admin role.
+- Permissions (`PermissionRoom` in `@/types/room`) are mapped in `ROLE_ROOM_MATRIX` (`@/constants/role-room-matrix`) and evaluated via `canInRoom()` / `useRoomAccess()`. `useRoomStore` repeats those checks before a transaction create, update, or delete, before accepting a join request, and before removing a member. Membership writes (`joinUserToRoom`, `deleteUserFromRoom`, `transferRoomAdmin`) run in a Firestore transaction against the current `members` map. The member date field is `joinedAt`; a legacy `joineredAt` is normalized on the next membership write. There are no Firestore security rules in the repository.
+  - **`ADMIN`**: Full access to room join notifications, category CRUD, removing members, and modifying/deleting any transaction. The current admin can instantly transfer their own admin role to one other `base_user` in the room (`transferRoomAdmin` in `useRoomStore` and `src/services/firebase/transferRoomAdmin.ts`). The caller becomes `base_user`. Other admins are unchanged. A non-admin cannot start the transfer. Chat access does not change. On a shared room that is not full, the admin copies an invite link (`/join/{roomId}`). Opening it adds the visitor as `base_user` without a join request.
+  - **`USER`**: Can create transactions and modify/delete **only their own** transactions (`transaction.userId === user.id`). Cannot transfer the admin role. A person who joins through an invite link is stored as `base_user` and writes in the room chat the same way as a person accepted from a join request.
 
 ### Zustand Stores (`src/store/`)
 

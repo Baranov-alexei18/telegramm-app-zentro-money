@@ -1,22 +1,28 @@
 import { CalendarDate } from '@internationalized/date';
-import { collection, getDocs } from 'firebase/firestore';
 import { create } from 'zustand';
 
 import { notificationManager } from '@/components/shared/toast/utils';
-import { COLLECTION_ROOM, SUB_COLLECTION_TRANSACTIONS } from '@/constants/db';
 import { RoomUserRole } from '@/constants/room-roles';
 import { TRANSACTION_TYPE } from '@/constants/transaction-type';
+import { applyRoomMemberRemoval } from '@/lib/apply-room-member-change';
+import {
+  canDeleteRoomTransaction,
+  canModifyRoomTransaction,
+  ROOM_PERMISSION_DENIED_MESSAGE,
+} from '@/lib/can-mutate-room-transaction';
 import { canSwitchRoomKind, ROOM_KIND_SWITCH_BLOCKED_MESSAGE } from '@/lib/can-switch-room-kind';
 import { getRoomJoinLimitError } from '@/lib/get-room-join-limit-error';
 import { mergeRoomPreservingTransactions, syncRoomInList } from '@/lib/merge-room-data';
+import { resolveRoomInvite, ROOM_INVITE_NOT_FOUND_MESSAGE } from '@/lib/resolve-room-invite';
 import { resolveRoomKind } from '@/lib/resolve-room-kind';
 import { transactionRepository } from '@/lib/transaction-repository';
 import { applyRoomAdminTransfer } from '@/lib/transfer-room-admin-members';
-import { db } from '@/services/firebase/config';
 import { createCategory } from '@/services/firebase/createCategory';
 import { deleteCategoryById } from '@/services/firebase/deleteCategoryById';
 import { deleteUserFromRoom } from '@/services/firebase/deleteUserFromRoom';
 import { ensureRoomKind as persistMissingRoomKind } from '@/services/firebase/ensureRoomKind';
+import { getRoomById } from '@/services/firebase/getRoomById';
+import { getRoomTransactions } from '@/services/firebase/getRoomTransactions';
 import { getRoomUsers } from '@/services/firebase/getRoomUsers';
 import { getUserRooms } from '@/services/firebase/getUserRooms';
 import { joinUserToRoom } from '@/services/firebase/joinUserToRoom';
@@ -69,6 +75,7 @@ type RoomStoreState = {
   updateTransaction: (data: TransactionProps) => Promise<void>;
   deleteTransaction: (transactionId: string) => Promise<void>;
   addUserToRoom: (userId: string) => Promise<void>;
+  joinRoomByInvite: (roomId: string) => Promise<RoomType>;
   removeUserFromRoom: (userId: string) => Promise<void>;
   transferRoomAdmin: (targetUserId: string) => Promise<void>;
   removeNotification: (userId: string) => Promise<void>;
@@ -103,6 +110,35 @@ const updateRoomTransactionsSyncStatus = (
 };
 
 let inFlightRoomsRequest: { userId: string; promise: Promise<RoomType[]> } | null = null;
+
+const findKnownRoom = (room: RoomType | null, userRooms: RoomType[], roomId: string) => {
+  if (room?.roomId === roomId) {
+    return room;
+  }
+
+  return userRooms.find((item) => item.roomId === roomId) ?? null;
+};
+
+const denyRoomPermission = (): never => {
+  notificationManager.add(
+    { title: ROOM_PERMISSION_DENIED_MESSAGE, type: 'error' },
+    { timeout: 1500 }
+  );
+  throw new Error(ROOM_PERMISSION_DENIED_MESSAGE);
+};
+
+const readRoomActor = (room: RoomType | null) => {
+  const userId = useUserStore.getState().user?.id;
+
+  if (!room || !userId) {
+    return null;
+  }
+
+  return {
+    userId,
+    role: room.members?.[userId]?.role,
+  };
+};
 
 export const useRoomStore = create<RoomStoreState>((set, get) => ({
   room: null,
@@ -219,13 +255,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
 
   fetchTransactions: async (roomId: string) => {
     try {
-      const transactionsSnap = await getDocs(
-        collection(db, COLLECTION_ROOM, roomId, SUB_COLLECTION_TRANSACTIONS)
-      );
-      const transactions: TransactionProps[] = transactionsSnap.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      })) as unknown as TransactionProps[];
+      const transactions = await getRoomTransactions(roomId);
 
       const projectedTransactions = await transactionRepository.hydrateRoomTransactions(
         roomId,
@@ -243,8 +273,8 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
           userRooms: syncRoomInList(state.userRooms, nextRoom),
         };
       });
-    } catch (err: any) {
-      console.error('Ошибка при получении транзакций:', err);
+    } catch (error: unknown) {
+      console.error('Ошибка при получении транзакций:', error);
     }
   },
 
@@ -263,6 +293,17 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   },
 
   addTransaction: async (roomId, transaction) => {
+    const targetRoom = findKnownRoom(get().room, get().userRooms, roomId);
+    const actor = readRoomActor(targetRoom);
+
+    if (
+      !actor ||
+      !canInRoom(actor.role, PermissionRoom.TRANSACTION_CREATE) ||
+      transaction.userId !== actor.userId
+    ) {
+      denyRoomPermission();
+    }
+
     const id = crypto.randomUUID();
 
     const optimisticTx: TransactionProps = {
@@ -440,16 +481,31 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   },
 
   updateTransaction: async (data: TransactionProps) => {
-    const { room } = get();
+    const { room, userRooms } = get();
 
     const roomId = data.roomId || room?.roomId;
 
     if (!roomId) throw new Error('roomId не найден');
 
-    const existingTx = room?.transactions?.find((t) => t.transactionId === data.transactionId);
+    const targetRoom = findKnownRoom(room, userRooms, roomId);
+    const existingTx = targetRoom?.transactions?.find(
+      (item) => item.transactionId === data.transactionId
+    );
+    const actor = readRoomActor(targetRoom);
+
+    if (
+      !existingTx ||
+      !actor ||
+      !canModifyRoomTransaction(actor.role, actor.userId, existingTx.userId)
+    ) {
+      denyRoomPermission();
+    }
+
+    const savedTx = existingTx ?? denyRoomPermission();
     const optimisticTx: TransactionProps = {
-      ...existingTx,
+      ...savedTx,
       ...data,
+      userId: savedTx.userId,
       roomId,
       syncStatus: SyncStatus.PENDING,
     };
@@ -488,11 +544,25 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
   },
 
   deleteTransaction: async (transactionId: string) => {
-    const { room } = get();
+    const { room, userRooms } = get();
 
     const roomId = room?.roomId;
 
     if (!roomId) throw new Error('roomId не найден');
+
+    const targetRoom = findKnownRoom(room, userRooms, roomId);
+    const existingTx = targetRoom?.transactions?.find(
+      (item) => item.transactionId === transactionId
+    );
+    const actor = readRoomActor(targetRoom);
+
+    if (
+      !existingTx ||
+      !actor ||
+      !canDeleteRoomTransaction(actor.role, actor.userId, existingTx.userId)
+    ) {
+      denyRoomPermission();
+    }
 
     set((prev) => {
       const nextRoom =
@@ -533,8 +603,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
     const userId = useUserStore.getState().user?.id;
     const role = userId ? room.members?.[userId]?.role : undefined;
     if (!canInRoom(role, PermissionRoom.ROOM_UPDATE)) {
-      notificationManager.add({ title: 'Недостаточно прав', type: 'error' }, { timeout: 1500 });
-      throw new Error('Недостаточно прав');
+      denyRoomPermission();
     }
 
     if (patch.kind) {
@@ -599,6 +668,16 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
 
     if (!room) throw new Error('Комната не найдена');
 
+    const actor = readRoomActor(room);
+
+    if (!actor || !canInRoom(actor.role, PermissionRoom.NOTIFICATION_VIEW)) {
+      notificationManager.add(
+        { title: ROOM_PERMISSION_DENIED_MESSAGE, type: 'error' },
+        { timeout: 1500 }
+      );
+      return;
+    }
+
     const joinLimitError = getRoomJoinLimitError(room);
     if (joinLimitError) {
       notificationManager.add({ title: joinLimitError, type: 'error' }, { timeout: 1500 });
@@ -606,11 +685,16 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
     }
 
     try {
-      const data = await joinUserToRoom(userId, room);
+      const data = await joinUserToRoom(actor.userId, userId, room.roomId);
+
+      if (!data?.members) {
+        throw new Error('Не удалось добавить пользователя');
+      }
+
       const nextRoom = {
         ...room,
-        members: { ...(data?.members || room.members) },
-        notifications: data?.notifications,
+        members: { ...data.members },
+        notifications: data.notifications,
       };
 
       set((state) => ({
@@ -625,14 +709,77 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
         },
         { timeout: 1500 }
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Ошибка при добавлении пользователя';
       notificationManager.add(
         {
-          title: err.message || 'Ошибка при добавлении пользователя',
+          title: message,
           type: 'error',
         },
         { timeout: 1500 }
       );
+    }
+  },
+
+  joinRoomByInvite: async (roomId) => {
+    const userId = useUserStore.getState().user?.id;
+
+    if (!userId) {
+      throw new Error('Нужно войти');
+    }
+
+    const room = await getRoomById(roomId);
+    const decision = resolveRoomInvite(room, userId);
+
+    if (!room || decision.status === 'reject') {
+      const message =
+        decision.status === 'reject' ? decision.message : ROOM_INVITE_NOT_FOUND_MESSAGE;
+      notificationManager.add({ title: message, type: 'error' }, { timeout: 2000 });
+      throw new Error(message);
+    }
+
+    const rememberRoom = (nextRoom: RoomType) => {
+      set((state) => {
+        const exists = state.userRooms.some((item) => item.roomId === nextRoom.roomId);
+
+        return {
+          userRooms: exists
+            ? syncRoomInList(state.userRooms, nextRoom)
+            : [...state.userRooms, nextRoom],
+        };
+      });
+    };
+
+    if (decision.status === 'open') {
+      rememberRoom(room);
+      return room;
+    }
+
+    try {
+      const data = await joinUserToRoom(userId, userId, room.roomId);
+
+      if (!data?.members) {
+        throw new Error('Не удалось войти в комнату');
+      }
+
+      const nextRoom: RoomType = {
+        ...room,
+        members: data.members,
+        notifications: data.notifications,
+      };
+
+      rememberRoom(nextRoom);
+      return nextRoom;
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Не удалось войти в комнату';
+
+      if (message === 'Пользователь уже в комнате') {
+        rememberRoom(room);
+        return room;
+      }
+
+      notificationManager.add({ title: message, type: 'error' }, { timeout: 2000 });
+      throw new Error(message);
     }
   },
 
@@ -703,13 +850,24 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
 
     if (!room) throw new Error('Комната не найдена');
 
+    const actor = readRoomActor(room);
+
     try {
-      const data = await deleteUserFromRoom(userId, room);
+      if (!actor) {
+        throw new Error(ROOM_PERMISSION_DENIED_MESSAGE);
+      }
+
+      applyRoomMemberRemoval(room.members, actor.userId, userId);
+      const data = await deleteUserFromRoom(actor.userId, userId, room.roomId);
+
+      if (!data?.members) {
+        throw new Error('Не удалось удалить пользователя');
+      }
 
       const nextRoom = {
         ...room,
-        members: { ...(data?.members || room.members) },
-        notifications: data?.notifications,
+        members: { ...data.members },
+        notifications: data.notifications,
       };
 
       set((state) => ({
@@ -724,10 +882,11 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
         },
         { timeout: 1500 }
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Ошибка при удалении пользователя';
       notificationManager.add(
         {
-          title: err.message || 'Ошибка при удалении пользователя',
+          title: message,
           type: 'error',
         },
         { timeout: 1500 }
@@ -747,8 +906,9 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
         room: nextRoom,
         userRooms: syncRoomInList(state.userRooms, nextRoom),
       }));
-    } catch (err: any) {
-      console.error('Ошибка при удалении уведомления:', err);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Не удалось отклонить заявку';
+      notificationManager.add({ title: message, type: 'error' }, { timeout: 1500 });
     }
   },
 }));

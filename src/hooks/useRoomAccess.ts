@@ -1,4 +1,7 @@
-import { RoomUserRole } from '@/constants/room-roles';
+import {
+  canDeleteRoomTransaction,
+  canModifyRoomTransaction,
+} from '@/lib/can-mutate-room-transaction';
 import { useRoomStore } from '@/store/roomStore';
 import { useUserStore } from '@/store/userStore';
 import { PermissionRoom } from '@/types/room';
@@ -33,21 +36,11 @@ export const useRoomAccess = () => {
 
     canCreateTransaction: () => canInRoom(role, PermissionRoom.TRANSACTION_CREATE),
 
-    canModifyTransaction: (transaction: TransactionProps) => {
-      if (role === RoomUserRole.ADMIN && canInRoom(role, PermissionRoom.TRANSACTION_DELETE)) {
-        return true;
-      }
+    canModifyTransaction: (transaction: TransactionProps) =>
+      canModifyRoomTransaction(role, user.id, transaction.userId),
 
-      return canInRoom(role, PermissionRoom.TRANSACTION_DELETE) && transaction.userId === user.id;
-    },
-
-    canDeleteTransaction: (transaction: TransactionProps) => {
-      if (role === RoomUserRole.ADMIN && canInRoom(role, PermissionRoom.TRANSACTION_DELETE)) {
-        return true;
-      }
-
-      return canInRoom(role, PermissionRoom.TRANSACTION_DELETE) && transaction.userId === user.id;
-    },
+    canDeleteTransaction: (transaction: TransactionProps) =>
+      canDeleteRoomTransaction(role, user.id, transaction.userId),
 
     canCreateCategory: () => canInRoom(role, PermissionRoom.CATEGORY_CREATE),
 

@@ -8,6 +8,7 @@ import { Button } from '@/components/shared/button';
 import { notificationManager } from '@/components/shared/toast/utils';
 import { TRANSACTION_TYPE } from '@/constants/transaction-type';
 import { useRoomAccess } from '@/hooks/useRoomAccess';
+import { ROOM_PERMISSION_DENIED_MESSAGE } from '@/lib/can-mutate-room-transaction';
 import { useRoomStore } from '@/store/roomStore';
 import { useUserStore } from '@/store/userStore';
 import { SyncStatus, TransactionFormValues, TransactionProps } from '@/types/transaction';
@@ -47,7 +48,11 @@ export const TransactionsList = ({ transactions, viewType }: Props) => {
 
     try {
       await updateTransaction(transactionData);
-    } catch {
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message === ROOM_PERMISSION_DENIED_MESSAGE) {
+        return;
+      }
+
       notificationManager.add(
         { title: 'Не удалось обновить транзакцию', type: 'error' },
         { timeout: 1500 }

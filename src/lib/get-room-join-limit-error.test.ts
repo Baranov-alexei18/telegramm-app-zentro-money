@@ -8,7 +8,7 @@ import { getRoomJoinLimitError } from './get-room-join-limit-error';
 
 const member = (role: RoomUserRole = RoomUserRole.USER): RoomType['members'][string] => ({
   role,
-  joineredAt: new Date('2026-01-01'),
+  joinedAt: new Date('2026-01-01'),
 });
 
 describe('getRoomJoinLimitError', () => {

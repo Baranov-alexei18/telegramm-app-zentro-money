@@ -1,5 +1,4 @@
 import { FormEvent, useState } from 'react';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 
 import Logo from '@/assets/images/logo.png';
 import { Button } from '@/components/shared/button';

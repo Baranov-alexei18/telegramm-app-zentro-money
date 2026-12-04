@@ -59,18 +59,23 @@ export const RoomsPage = () => {
       return;
     }
 
-    const data = await sendJoinRoomRequest(roomId, user);
+    try {
+      const data = await sendJoinRoomRequest(roomId, user);
 
-    if (data?.success) {
-      notificationManager.add(
-        {
-          title: 'Заявка в комнату отправлена, ожидайте...',
-          type: 'ok',
-        },
-        { timeout: 2000 }
-      );
+      if (data?.success) {
+        notificationManager.add(
+          {
+            title: 'Заявка в комнату отправлена, ожидайте...',
+            type: 'ok',
+          },
+          { timeout: 2000 }
+        );
 
-      setRoomId('');
+        setRoomId('');
+      }
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Не удалось отправить заявку';
+      notificationManager.add({ title: message, type: 'warn' }, { timeout: 1500 });
     }
   };
 

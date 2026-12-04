@@ -1,0 +1,302 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  cursor: pointer;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-bg) 72%, transparent);
+  animation: scrimOut 0.25s ease-in 2.75s forwards;
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.piece {
+  position: absolute;
+  bottom: 10px;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: shoot;
+  animation-timing-function: cubic-bezier(0.16, 0.72, 0.28, 1);
+  animation-fill-mode: forwards;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.primary {
+  background: var(--color-primary);
+}
+
+.success {
+  background: var(--color-success);
+}
+
+.warning {
+  background: var(--color-warning);
+}
+
+.indigo {
+  background: var(--color-indigo);
+}
+
+.danger {
+  background: var(--color-danger);
+}
+
+.card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 320px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 20px 16px 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  animation:
+    cardIn 0.28s ease-out,
+    cardOut 0.25s ease-in 2.75s forwards;
+}
+
+.category {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.joke {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.dayLine {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.plus {
+  color: var(--color-success);
+}
+
+.minus {
+  color: var(--color-danger);
+}
+
+.lottie {
+  width: 220px;
+  height: 220px;
+}
+
+.art {
+  --kitten-accent: var(--color-success);
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.plusMood {
+  --kitten-accent: var(--color-success);
+}
+
+.minusMood {
+  --kitten-accent: var(--color-danger);
+}
+
+.inkStroke {
+  stroke: var(--color-text);
+  fill: none;
+}
+
+.mutedStroke {
+  stroke: var(--color-muted);
+  fill: none;
+}
+
+.accentStroke {
+  stroke: var(--kitten-accent);
+  fill: none;
+}
+
+.accentFill {
+  fill: var(--kitten-accent);
+}
+
+.body {
+  fill: var(--color-card);
+  stroke: var(--color-text);
+}
+
+.paper {
+  fill: var(--color-surface);
+  stroke: var(--color-text);
+}
+
+.paperFill {
+  fill: var(--color-surface);
+}
+
+.eye {
+  fill: var(--color-bg);
+  stroke: var(--color-text);
+}
+
+.pupil {
+  fill: var(--color-text);
+}
+
+.cheek {
+  fill: var(--kitten-accent);
+  opacity: 0.45;
+}
+
+.bell {
+  stroke: var(--color-text);
+}
+
+.tail {
+  transform-origin: 0 0;
+  animation: tail 0.8s ease-in-out infinite;
+}
+
+.eyes {
+  transform-origin: 80px 72px;
+  animation: blink 1.5s ease-in-out;
+}
+
+.bowl {
+  transform-origin: 128px 148px;
+  animation: bowl 0.8s ease-in-out infinite;
+}
+
+.bowlCup {
+  fill: var(--color-surface);
+  stroke: var(--kitten-accent);
+}
+
+@keyframes shoot {
+  0% {
+    transform: translate3d(0, 16px, 0) rotate(0deg);
+    opacity: 0;
+  }
+
+  14% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate3d(var(--drift), var(--rise), 0) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes tail {
+  0%,
+  100% {
+    transform: rotate(-10deg);
+  }
+
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes blink {
+  0%,
+  38%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  48% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes bowl {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes cardIn {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes cardOut {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes scrimOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece,
+  .bob,
+  .tail,
+  .eyes,
+  .bowl,
+  .card,
+  .scrim {
+    animation: none;
+  }
+
+  .piece {
+    opacity: 0;
+  }
+}

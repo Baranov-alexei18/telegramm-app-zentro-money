@@ -2,14 +2,14 @@ import { Fragment, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { Icon } from '@iconify/react';
-import { signOut } from 'firebase/auth';
 
 import { AvatarCircle } from '@/components/avatar-circle';
 import { BackButton } from '@/components/back-button';
 import { Header } from '@/components/header';
 import { Button as AppButton, Button } from '@/components/shared/button';
 import { Input } from '@/components/shared/input';
-import { auth } from '@/services/firebase/config';
+import { ROUTE_PATHS } from '@/constants/route-path';
+import { signOutUser } from '@/services/firebase/signOutUser';
 import { useUserStore } from '@/store/userStore';
 import { UpdateUserType } from '@/types/user';
 
@@ -46,9 +46,9 @@ export const ProfilePage = () => {
   };
 
   const handleLogout = async () => {
-    await signOut(auth);
+    await signOutUser();
     setUser(null);
-    navigate('/login');
+    navigate(ROUTE_PATHS.auth);
   };
 
   return (
