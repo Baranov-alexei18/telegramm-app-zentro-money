@@ -1,3 +1,11 @@
+# [1.44.0](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/compare/v1.43.0...v1.44.0) (2026-12-04)
+
+
+### Features
+
+* edit room identity from a single style sheet ([51e710c](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/commit/51e710cae25b15e508f1ae7aefce17ace89e65be))
+* export room transactions as JSON from the header fan ([b4ca562](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/commit/b4ca56246174f093184806a895f13b265cccdd19))
+
 # [1.43.0](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/compare/v1.42.0...v1.43.0) (2026-12-04)
 
 
