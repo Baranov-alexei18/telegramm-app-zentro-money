@@ -1,3 +1,16 @@
+# [1.43.0](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/compare/v1.42.0...v1.43.0) (2026-12-04)
+
+
+### Bug Fixes
+
+* enforce room actions in the store and surface Firebase errors ([0ba896c](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/commit/0ba896c2a3b71bc46c2a140ffb5ea10d9f64ff6f))
+
+
+### Features
+
+* show a kitten reaction after a saved transaction ([cf4d450](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/commit/cf4d450f92698ad9c8f74d3c663a9f2bd61f8d14))
+* добавление человека в комнату по ссылке-приглашению ([1d49cd1](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/commit/1d49cd1a00b573a58c6a0c34618bc0b6e9617d7d))
+
 # [1.42.0](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/compare/v1.41.0...v1.42.0) (2026-11-25)
 
 
