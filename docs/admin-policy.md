@@ -13,7 +13,11 @@ There are two roles (`RoomUserRole`):
 
 The room creator is stored as `admin`. A person accepted from a join request, and a person who opens an invite link, are stored as `base_user`. The current admin can instantly transfer their own admin role to one other participant and become `base_user` in the same write. There is no confirmation or acceptance step. Several `admin` values can stay on the document: a transfer changes only the caller and the chosen participant.
 
-Checks go through `ROLE_ROOM_MATRIX` and `canInRoom`. In the room UI this is `useRoomAccess`. To edit room metadata, the store also calls `canInRoom(..., ROOM_UPDATE)`. There are no Firestore rules in the repository: the restriction is client-side.
+Checks go through `ROLE_ROOM_MATRIX` and `canInRoom`. In the room UI this is `useRoomAccess`. `useRoomStore` uses the same checks before creating, editing, or deleting a transaction, before accepting a join request, before removing a member, and before editing room metadata. Editing a transaction requires `TRANSACTION_UPDATE`. Deleting a transaction requires `TRANSACTION_DELETE`. An administrator may change any transaction. A member may change only a transaction whose `userId` is their own, and a new transaction is stored under the signed-in user.
+
+Joining, removing a member, and transferring admin read the current `members` map inside a Firestore transaction and write that fresh map back. A stale copy from the screen is not sent as the whole roster. The stored date field is `joinedAt`. A legacy `joineredAt` value is read and rewritten as `joinedAt` on the next membership change. Removing a member succeeds only after that transaction. A failed delete does not show a success toast.
+
+There are no Firestore rules in the repository: the restriction is still client-side.
 
 Room kind (`kind`) is not a role. It changes the member limit and invitations:
 
@@ -39,7 +43,7 @@ In addition to everything a member can do:
 - Creates transactions.
 - Edits and deletes only their own transactions (`transaction.userId` matches their id).
 - Reads the roster, transactions, and statistics.
-- Writes in the room chat. Deleting someone else's or their own messages is not possible: that operation does not exist. An admin transfer does not add or remove chat access. Joining through an invite link does not add a separate chat permission: the person is a `base_user`, so the same chat access applies.
+- Writes in the room chat. The room screen subscribes through `useRoomMessages` and sends through `createMessageChat`. Deleting someone else's or their own messages is not possible: that operation does not exist. An admin transfer does not add or remove chat access. Joining through an invite link does not add a separate chat permission: the person is a `base_user`, so the same chat access applies.
 - Does not see requests, does not invite, does not remove people, does not edit the room or categories, and does not transfer the admin role.
 
 If the user is not in `members` or the role is empty, `useRoomAccess` closes all of the actions listed above.

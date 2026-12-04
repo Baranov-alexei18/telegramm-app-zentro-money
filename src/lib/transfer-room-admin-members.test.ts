@@ -7,7 +7,7 @@ import { applyRoomAdminTransfer } from './transfer-room-admin-members';
 
 const member = (role: RoomUserRole, joinedAt = '2026-01-01'): RoomType['members'][string] => ({
   role,
-  joineredAt: new Date(joinedAt),
+  joinedAt: new Date(joinedAt),
 });
 
 const members: RoomType['members'] = {
@@ -22,7 +22,7 @@ describe('applyRoomAdminTransfer', () => {
 
     expect(next['user-1'].role).toBe(RoomUserRole.USER);
     expect(next['user-2'].role).toBe(RoomUserRole.ADMIN);
-    expect(next['user-2'].joineredAt).toEqual(members['user-2'].joineredAt);
+    expect(next['user-2'].joinedAt).toEqual(members['user-2'].joinedAt);
   });
 
   it('должен оставить других админов без изменений', () => {

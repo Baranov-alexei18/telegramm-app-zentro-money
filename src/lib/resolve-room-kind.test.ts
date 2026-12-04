@@ -24,7 +24,7 @@ describe('resolveRoomKind', () => {
     const kind = resolveRoomKind({
       kind: RoomKind.SHARED_EXPENSES,
       members: {
-        'user-1': { role: RoomUserRole.ADMIN, joineredAt: new Date('2026-01-01') },
+        'user-1': { role: RoomUserRole.ADMIN, joinedAt: new Date('2026-01-01') },
       },
     });
 
@@ -35,7 +35,7 @@ describe('resolveRoomKind', () => {
     expect(
       resolveRoomKind({
         members: {
-          'user-1': { role: RoomUserRole.ADMIN, joineredAt: new Date('2026-01-01') },
+          'user-1': { role: RoomUserRole.ADMIN, joinedAt: new Date('2026-01-01') },
         },
       })
     ).toBe(RoomKind.SHARED_EXPENSES);
@@ -43,8 +43,8 @@ describe('resolveRoomKind', () => {
     expect(
       resolveRoomKind({
         members: {
-          'user-1': { role: RoomUserRole.ADMIN, joineredAt: new Date('2026-01-01') },
-          'user-2': { role: RoomUserRole.USER, joineredAt: new Date('2026-01-02') },
+          'user-1': { role: RoomUserRole.ADMIN, joinedAt: new Date('2026-01-01') },
+          'user-2': { role: RoomUserRole.USER, joinedAt: new Date('2026-01-02') },
         },
       })
     ).toBe(RoomKind.SHARED_EXPENSES);

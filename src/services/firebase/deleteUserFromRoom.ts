@@ -1,54 +1,53 @@
-import { arrayRemove, doc, getDoc, updateDoc } from 'firebase/firestore';
+import { arrayRemove, doc, runTransaction } from 'firebase/firestore';
 
-import { notificationManager } from '@/components/shared/toast/utils';
 import { COLLECTION_ROOM, COLLECTION_USER } from '@/constants/db';
+import { applyRoomMemberRemoval, withoutUserNotification } from '@/lib/apply-room-member-change';
 import { RoomType } from '@/types/room';
 
 import { db } from './config';
 
-export const deleteUserFromRoom = async (userId: string, room: RoomType) => {
-  if (!room) throw new Error('Комната не найдена');
+export const deleteUserFromRoom = async (
+  callerId: string,
+  targetUserId: string,
+  roomId: string
+) => {
+  if (!roomId || !callerId || !targetUserId) {
+    throw new Error('Комната не найдена');
+  }
 
-  const roomRef = doc(db, COLLECTION_ROOM, room.roomId);
-  const userRef = doc(db, COLLECTION_USER, userId);
+  const roomRef = doc(db, COLLECTION_ROOM, roomId);
+  const userRef = doc(db, COLLECTION_USER, targetUserId);
 
-  const isInRoom = !!room.members?.[userId];
+  return runTransaction(db, async (transaction) => {
+    const roomSnap = await transaction.get(roomRef);
+    const userSnap = await transaction.get(userRef);
 
-  if (!isInRoom) throw new Error('Пользователь не найден в комнате');
-
-  try {
-    const updatedMembers: RoomType['members'] = { ...room.members };
-    delete updatedMembers[userId];
-
-    const updatedNotifications: RoomType['notifications'] =
-      room.notifications?.filter((n) => n.userId !== userId) || [];
-
-    await updateDoc(roomRef, {
-      members: updatedMembers,
-      notifications: updatedNotifications,
-    });
-
-    const userSnap = await getDoc(userRef);
+    if (!roomSnap.exists()) {
+      throw new Error('Комната не найдена');
+    }
 
     if (!userSnap.exists()) {
       throw new Error('Пользователь не найден в коллекции пользователей');
     }
 
-    await updateDoc(userRef, {
-      rooms: arrayRemove(room.roomId),
+    const roomData = roomSnap.data();
+    const nextMembers = applyRoomMemberRemoval(roomData.members, callerId, targetUserId);
+    const notifications = withoutUserNotification(roomData.notifications, targetUserId);
+
+    transaction.update(roomRef, {
+      members: nextMembers,
+      notifications,
+    });
+    transaction.update(userRef, {
+      rooms: arrayRemove(roomId),
     });
 
     return {
-      members: updatedMembers,
-      notifications: updatedNotifications,
+      members: nextMembers,
+      notifications,
+    } satisfies {
+      members: RoomType['members'];
+      notifications: RoomType['notifications'];
     };
-  } catch (err: any) {
-    notificationManager.add(
-      {
-        title: err.message,
-        type: 'ok',
-      },
-      { timeout: 1200 }
-    );
-  }
+  });
 };

@@ -8,7 +8,7 @@ import { resolveRoomInvite } from './resolve-room-invite';
 
 const member = (role: RoomUserRole = RoomUserRole.USER): RoomType['members'][string] => ({
   role,
-  joineredAt: new Date('2026-01-01'),
+  joinedAt: new Date('2026-01-01'),
 });
 
 describe('resolveRoomInvite', () => {

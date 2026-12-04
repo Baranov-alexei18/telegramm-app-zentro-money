@@ -36,7 +36,7 @@ export type RoomType = {
   members: Record<
     string,
     {
-      joineredAt: Date;
+      joinedAt: Date;
       role: RoomUserRole;
     }
   >;

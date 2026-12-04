@@ -7,6 +7,7 @@ import { BottomSheet } from '@/components/shared/bottom-sheet';
 import { Select } from '@/components/shared/select';
 import { notificationManager } from '@/components/shared/toast/utils';
 import { TRANSACTION_TYPE } from '@/constants/transaction-type';
+import { ROOM_PERMISSION_DENIED_MESSAGE } from '@/lib/can-mutate-room-transaction';
 import { useRoomStore } from '@/store/roomStore';
 import { useUserStore } from '@/store/userStore';
 import { RoomType } from '@/types/room';
@@ -124,15 +125,11 @@ export const QuickTransactionPanel = ({ rooms }: Props) => {
         type,
         ...data,
       });
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message === ROOM_PERMISSION_DENIED_MESSAGE) {
+        return;
+      }
 
-      notificationManager.add(
-        {
-          title: type === TRANSACTION_TYPE.INCOME ? 'Доход добавлен' : 'Расход добавлен',
-          type: 'ok',
-        },
-        { timeout: 1500 }
-      );
-    } catch {
       notificationManager.add(
         { title: 'Не удалось сохранить транзакцию', type: 'error' },
         { timeout: 1500 }

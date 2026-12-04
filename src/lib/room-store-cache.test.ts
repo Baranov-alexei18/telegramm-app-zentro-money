@@ -1,12 +1,14 @@
 import { CalendarDate } from '@internationalized/date';
-import { collection, getDocs } from 'firebase/firestore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RoomUserRole } from '@/constants/room-roles';
 import { TRANSACTION_TYPE } from '@/constants/transaction-type';
+import { ROOM_PERMISSION_DENIED_MESSAGE } from '@/lib/can-mutate-room-transaction';
 import { SyncedListenerType, transactionRepository } from '@/lib/transaction-repository';
+import { getRoomTransactions } from '@/services/firebase/getRoomTransactions';
 import { getUserRooms } from '@/services/firebase/getUserRooms';
 import { useRoomStore } from '@/store/roomStore';
+import { useUserStore } from '@/store/userStore';
 import { OutboxOperation } from '@/types/outbox';
 import { RoomType } from '@/types/room';
 import { SyncStatus, TransactionProps } from '@/types/transaction';
@@ -18,6 +20,12 @@ const { syncedListeners } = vi.hoisted(() => ({
 vi.mock('@/services/firebase/config', () => ({
   db: {},
   auth: {},
+}));
+
+vi.mock('@/components/shared/toast/utils', () => ({
+  notificationManager: {
+    add: vi.fn(),
+  },
 }));
 
 vi.mock('@/lib/transaction-repository', () => ({
@@ -34,9 +42,8 @@ vi.mock('@/lib/transaction-repository', () => ({
   },
 }));
 
-vi.mock('firebase/firestore', () => ({
-  collection: vi.fn(),
-  getDocs: vi.fn(),
+vi.mock('@/services/firebase/getRoomTransactions', () => ({
+  getRoomTransactions: vi.fn(),
 }));
 
 vi.mock('@/services/firebase/getUserRooms', () => ({
@@ -44,8 +51,7 @@ vi.mock('@/services/firebase/getUserRooms', () => ({
 }));
 
 const mockedGetUserRooms = vi.mocked(getUserRooms);
-const mockedGetDocs = vi.mocked(getDocs);
-const mockedCollection = vi.mocked(collection);
+const mockedGetRoomTransactions = vi.mocked(getRoomTransactions);
 const mockedRepository = vi.mocked(transactionRepository);
 
 const createRoomFixture = (overrides: Partial<RoomType> = {}): RoomType => ({
@@ -54,7 +60,7 @@ const createRoomFixture = (overrides: Partial<RoomType> = {}): RoomType => ({
   description: 'Бюджет семьи',
   categories: [],
   members: {
-    'user-1': { role: RoomUserRole.ADMIN, joineredAt: new Date('2026-01-01') },
+    'user-1': { role: RoomUserRole.ADMIN, joinedAt: new Date('2026-01-01') },
   },
   transactions: [],
   ...overrides,
@@ -74,6 +80,9 @@ describe('useRoomStore — кэширование комнат и делегир
     vi.clearAllMocks();
     mockedRepository.hydrateRoomTransactions.mockImplementation(async (_roomId, base) => base);
     useRoomStore.getState().resetUserRooms();
+    useUserStore.setState({
+      user: { id: 'user-1', telegramId: null },
+    });
   });
 
   it('должен кэшировать комнаты пользователя и не вызывать getUserRooms повторно без force', async () => {
@@ -134,10 +143,7 @@ describe('useRoomStore — кэширование комнат и делегир
     useRoomStore.getState().setRoom(createRoomFixture({ roomId: 'room-1', transactions: [] }));
     expect(useRoomStore.getState().loadedTransactionsRoomId).toBeNull();
 
-    mockedCollection.mockReturnValue({} as ReturnType<typeof collection>);
-    mockedGetDocs.mockResolvedValueOnce({
-      docs: [{ id: MOCK_TX.transactionId, data: () => MOCK_TX }],
-    } as unknown as Awaited<ReturnType<typeof getDocs>>);
+    mockedGetRoomTransactions.mockResolvedValueOnce([MOCK_TX]);
 
     await useRoomStore.getState().fetchTransactions('room-1');
 
@@ -232,6 +238,33 @@ describe('useRoomStore — кэширование комнат и делегир
     expect(useRoomStore.getState().room?.transactions).toHaveLength(0);
     expect(useRoomStore.getState().userRooms[0]?.transactions).toHaveLength(0);
     expect(mockedRepository.enqueueDelete).toHaveBeenCalledWith('room-1', createdTx!.transactionId);
+  });
+
+  it('должен не ставить транзакцию в очередь, если пользователь не участник комнаты', async () => {
+    useUserStore.setState({
+      user: { id: 'user-2', telegramId: null },
+    });
+    useRoomStore.getState().setRoom(createRoomFixture());
+
+    await expect(
+      useRoomStore.getState().addTransaction('room-1', {
+        roomId: 'room-1',
+        userId: 'user-2',
+        type: TRANSACTION_TYPE.EXPENSE,
+        amount: 100,
+        description: 'Чужая',
+        date: { seconds: 1_700_000_000, nanoseconds: 0 } as unknown as TransactionProps['date'],
+        category: {
+          id: 'cat-1',
+          name: 'Транспорт',
+          color: '#3b82f6',
+          type: TRANSACTION_TYPE.EXPENSE,
+        },
+      })
+    ).rejects.toThrow(ROOM_PERMISSION_DENIED_MESSAGE);
+
+    expect(mockedRepository.enqueueCreate).not.toHaveBeenCalled();
+    expect(useRoomStore.getState().room?.transactions).toEqual([]);
   });
 
   it('должен корректно фильтровать оффлайн-транзакции с сериализованной датой в getFilteredTransactions', () => {

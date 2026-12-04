@@ -12,7 +12,7 @@ const createRoom = (overrides: Partial<RoomType> = {}): RoomType => ({
   description: 'Общие расходы',
   categories: [],
   members: {
-    'user-1': { role: RoomUserRole.ADMIN, joineredAt: new Date('2026-01-01') },
+    'user-1': { role: RoomUserRole.ADMIN, joinedAt: new Date('2026-01-01') },
   },
   notifications: [],
   ...overrides,
@@ -24,9 +24,9 @@ describe('getRoomCardMeta', () => {
       createRoom({
         kind: RoomKind.SHARED_EXPENSES,
         members: {
-          'user-1': { role: RoomUserRole.ADMIN, joineredAt: new Date('2026-01-01') },
-          'user-2': { role: RoomUserRole.USER, joineredAt: new Date('2026-01-02') },
-          'user-3': { role: RoomUserRole.USER, joineredAt: new Date('2026-01-03') },
+          'user-1': { role: RoomUserRole.ADMIN, joinedAt: new Date('2026-01-01') },
+          'user-2': { role: RoomUserRole.USER, joinedAt: new Date('2026-01-02') },
+          'user-3': { role: RoomUserRole.USER, joinedAt: new Date('2026-01-03') },
         },
       })
     );
@@ -49,8 +49,8 @@ describe('getRoomCardMeta', () => {
       getRoomCardMeta(
         createRoom({
           members: {
-            'user-1': { role: RoomUserRole.ADMIN, joineredAt: new Date('2026-01-01') },
-            'user-2': { role: RoomUserRole.USER, joineredAt: new Date('2026-01-02') },
+            'user-1': { role: RoomUserRole.ADMIN, joinedAt: new Date('2026-01-01') },
+            'user-2': { role: RoomUserRole.USER, joinedAt: new Date('2026-01-02') },
           },
         })
       ).typeLabel
@@ -63,7 +63,7 @@ describe('getRoomCardMeta', () => {
       getRoomCardMeta(
         createRoom({
           members: {
-            'user-1': { role: RoomUserRole.USER, joineredAt: new Date('2026-01-01') },
+            'user-1': { role: RoomUserRole.USER, joinedAt: new Date('2026-01-01') },
           },
         }),
         'user-1'

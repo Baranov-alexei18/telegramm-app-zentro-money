@@ -13,7 +13,7 @@ const createMockRoom = (overrides: Partial<RoomType> = {}): RoomType => ({
   description: 'Общие расходы',
   categories: [],
   members: {
-    'user-1': { role: RoomUserRole.ADMIN, joineredAt: new Date('2026-01-01') },
+    'user-1': { role: RoomUserRole.ADMIN, joinedAt: new Date('2026-01-01') },
   },
   transactions: [],
   ...overrides,

@@ -1,17 +1,16 @@
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-
 import { Button } from '@/components/shared/button';
-import { auth } from '@/services/firebase/config';
+import { notificationManager } from '@/components/shared/toast/utils';
+import { signInWithGoogle } from '@/services/firebase/signInWithGoogle';
 
 import styles from './styles.module.css';
 
 export const GoogleWidget = () => {
   const handleGoogleSignIn = async () => {
-    const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
-    } catch (error) {
-      console.error('Ошибка Google Auth:', error);
+      await signInWithGoogle();
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Не удалось войти через Google';
+      notificationManager.add({ title: message, type: 'error' }, { timeout: 2000 });
     }
   };
 
