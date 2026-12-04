@@ -94,9 +94,7 @@ export const MembersPanel = ({
         triggerComponent ?? (
           <div className={styles.membersTrigger}>
             <Icon icon="glyphs:users-1-bold" height={20} width={20} />
-            {canManageMembers
-              ? `Участники · ${roomMembers.length} из ${memberLimit}`
-              : `Участники · ${roomMembers.length}`}
+            Участники · {roomMembers.length}
           </div>
         )
       }

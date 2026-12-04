@@ -40,6 +40,10 @@
   gap: 8px;
 }
 
+.hiddenTrigger {
+  display: none;
+}
+
 .statisticIcon {
   height: 30px;
   width: 30px;

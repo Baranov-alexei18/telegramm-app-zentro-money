@@ -1,23 +1,26 @@
 import { Fragment, useEffect, useState } from 'react';
-import { useParams } from 'react-router';
-import { Icon } from '@iconify/react';
+import { useNavigate, useParams } from 'react-router';
 import cn from 'classnames';
 
 import { AppLoader } from '@/components/app-loader';
 import { BackButton } from '@/components/back-button';
 import { Header } from '@/components/header';
-import { LinkButton } from '@/components/shared/link-button';
+import { HeaderActionFan } from '@/components/header-action-fan';
+import { BottomSheet } from '@/components/shared/bottom-sheet';
 import { notificationManager } from '@/components/shared/toast/utils';
 import { RoomKind } from '@/constants/room-kind';
 import { ROUTE_PATHS } from '@/constants/route-path';
 import { TRANSACTION_TYPE } from '@/constants/transaction-type';
+import { useDownloadRoomExport } from '@/hooks/useDownloadRoomExport';
 import { useRoomAccess } from '@/hooks/useRoomAccess';
 import { hasPersistedRoomKind, resolveRoomKind } from '@/lib/resolve-room-kind';
+import { useAppStore } from '@/store/appStore';
 import { useRoomStore } from '@/store/roomStore';
 import { useUserStore } from '@/store/userStore';
 
 import { CardInfo } from './card-info';
 import { ChatPanel } from './chat-panel';
+import { ExportDataPanel } from './export-data-panel';
 import { NotificationPanel } from './notification-panel';
 import { RoomBlurredFallback } from './room-blurred-fallback';
 import { RoomSummaryDashboard } from './room-summary-dashboard';
@@ -29,6 +32,10 @@ import styles from './styles.module.css';
 export const RoomPage = () => {
   const { user } = useUserStore();
   const { canViewNotifications } = useRoomAccess();
+  const navigate = useNavigate();
+  const openBottomSheet = useAppStore((state) => state.openBottomSheet);
+  const closeTopBottomSheet = useAppStore((state) => state.closeTopBottomSheet);
+  const { downloadPeriod } = useDownloadRoomExport();
   const { room, userRooms, loadedTransactionsRoomId, loadedMembersRoomId, members } =
     useRoomStore();
 
@@ -127,10 +134,24 @@ export const RoomPage = () => {
         <h2 className={styles.title}>Комната</h2>
 
         <div className={styles.headerIconWrapper}>
-          <LinkButton href={statisticsHref} className={styles.statisticIcon}>
-            <Icon icon="glyphs:chart-pie-slice-bold" height={28} width={28} />
-          </LinkButton>
-          <ChatPanel />
+          <HeaderActionFan
+            onStatistics={() => navigate(statisticsHref)}
+            onChat={() => openBottomSheet('room-chat')}
+            onExport={() => openBottomSheet('room-export')}
+          />
+          <ChatPanel isTriggerHidden={true} />
+          <BottomSheet
+            id="room-export"
+            classNameWrapperTrigger={styles.hiddenTrigger}
+            triggerComponent={<span />}
+          >
+            <ExportDataPanel
+              onExport={(granularity, period) => {
+                void downloadPeriod(granularity, period);
+                closeTopBottomSheet();
+              }}
+            />
+          </BottomSheet>
         </div>
       </Header>
 

@@ -14,7 +14,11 @@ import { useUserStore } from '@/store/userStore';
 import stylesParent from '../styles.module.css';
 import styles from './styles.module.css';
 
-export const ChatPanel = () => {
+type Props = {
+  isTriggerHidden?: boolean;
+};
+
+export const ChatPanel = ({ isTriggerHidden = false }: Props) => {
   const { user } = useUserStore();
   const { room } = useRoomStore();
   const { messages, sendMessage } = useRoomMessages(room?.roomId, user);
@@ -44,10 +48,15 @@ export const ChatPanel = () => {
   return (
     <BottomSheet
       id="room-chat"
+      classNameWrapperTrigger={isTriggerHidden ? styles.hiddenTrigger : undefined}
       triggerComponent={
-        <div className={stylesParent.statisticIcon}>
-          <Icon icon="glyphs:comment-1-bold" height={24} width={24} />
-        </div>
+        isTriggerHidden ? (
+          <span />
+        ) : (
+          <div className={stylesParent.statisticIcon}>
+            <Icon icon="glyphs:comment-1-bold" height={24} width={24} />
+          </div>
+        )
       }
     >
       <div className={styles.chatPanel}>
