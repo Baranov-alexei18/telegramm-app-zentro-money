@@ -63,3 +63,7 @@
 .sendButton {
   padding: 8px;
 }
+
+.hiddenTrigger {
+  display: none;
+}
