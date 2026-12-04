@@ -8,6 +8,7 @@ import { Select } from '@/components/shared/select';
 import { notificationManager } from '@/components/shared/toast/utils';
 import { TRANSACTION_TYPE } from '@/constants/transaction-type';
 import { ROOM_PERMISSION_DENIED_MESSAGE } from '@/lib/can-mutate-room-transaction';
+import { presentTransactionKitten } from '@/store/kittenStore';
 import { useRoomStore } from '@/store/roomStore';
 import { useUserStore } from '@/store/userStore';
 import { RoomType } from '@/types/room';
@@ -125,6 +126,14 @@ export const QuickTransactionPanel = ({ rooms }: Props) => {
         type,
         ...data,
       });
+
+      if (data.category) {
+        presentTransactionKitten({
+          roomId: activeRoom.roomId,
+          category: data.category,
+          type,
+        });
+      }
     } catch (error: unknown) {
       if (error instanceof Error && error.message === ROOM_PERMISSION_DENIED_MESSAGE) {
         return;

@@ -6,6 +6,7 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { OfflineBanner } from '@/components/offline-banner';
 import { Toasts } from '@/components/shared/toast';
 import { notificationManager } from '@/components/shared/toast/utils';
+import { TransactionKitten } from '@/components/transaction-kitten';
 import { router } from '@/constants/routes';
 import { getDataUserById } from '@/services/firebase/getDataUserById';
 import { subscribeToAuthState } from '@/services/firebase/subscribeToAuthState';
@@ -85,6 +86,7 @@ export const App = () => {
         <RouterProvider router={router} />
 
         <Toasts />
+        <TransactionKitten />
       </ErrorBoundary>
     </StrictMode>
   );

@@ -7,7 +7,7 @@ import { BottomSheet } from '@/components/shared/bottom-sheet';
 import { Button } from '@/components/shared/button';
 import { ROUTE_PATHS } from '@/constants/route-path';
 import { TRANSACTION_TYPE } from '@/constants/transaction-type';
-import { useAppStore } from '@/store/appStore';
+import { presentTransactionKitten } from '@/store/kittenStore';
 import { useRoomStore } from '@/store/roomStore';
 import { useUserStore } from '@/store/userStore';
 import { TransactionFormValues } from '@/types/transaction';
@@ -56,6 +56,13 @@ export const CardInfo = ({ type }: Props) => {
 
     try {
       await addTransaction(room.roomId, transactionData);
+      if (data.category) {
+        presentTransactionKitten({
+          roomId: room.roomId,
+          category: data.category,
+          type,
+        });
+      }
     } catch (e) {
       console.error(e);
     }
