@@ -1,3 +1,10 @@
+## [1.44.1](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/compare/v1.44.0...v1.44.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* починить экран редактирования комнаты на телефоне ([578af4b](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/commit/578af4bebafaa855c37dfefba1487dbb0f526fca))
+
 # [1.44.0](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/compare/v1.43.0...v1.44.0) (2026-12-04)
 
 
