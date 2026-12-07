@@ -81,8 +81,8 @@ const StyleTextField = ({
 
   return (
     <div className={styles.field}>
+      <p className={styles.sectionTitle}>{label}</p>
       <Input
-        label={label}
         value={draft}
         placeholder={placeholder}
         onChange={handleChange}
