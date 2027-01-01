@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Button,
   Calendar,
@@ -31,6 +31,51 @@ type Props = {
   disabled?: boolean;
   error?: string;
   className?: string;
+};
+
+type CalendarProps = {
+  dateValue: CalendarDate | null;
+};
+
+const isOutsideVisibleMonth = (date: DateValue, visibleMonth: DateValue) =>
+  date.year !== visibleMonth.year || date.month !== visibleMonth.month;
+
+const DatePickerCalendar = ({ dateValue }: CalendarProps) => {
+  const [visibleMonth, setVisibleMonth] = useState<DateValue | null>(dateValue);
+  const currentMonth = visibleMonth ?? dateValue;
+
+  return (
+    <Calendar
+      className={styles.calendar}
+      onFocusChange={setVisibleMonth}
+      isDateUnavailable={(date) =>
+        currentMonth ? isOutsideVisibleMonth(date, currentMonth) : false
+      }
+    >
+      <header className={styles.calendarHeader}>
+        <Button slot="previous" className={styles.navButton}>
+          ←
+        </Button>
+        <Heading className={styles.calendarHeading} />
+        <Button slot="next" className={styles.navButton}>
+          →
+        </Button>
+      </header>
+
+      <CalendarGrid className={styles.calendarGrid}>
+        {(date) => (
+          <CalendarCell
+            date={date}
+            className={({ isOutsideMonth }) =>
+              cn(styles.calendarCell, {
+                [styles.calendarCellOutside]: isOutsideMonth,
+              })
+            }
+          />
+        )}
+      </CalendarGrid>
+    </Calendar>
+  );
 };
 
 export const DatePicker = ({
@@ -87,23 +132,7 @@ export const DatePicker = ({
 
       <Popover className={styles.popover}>
         <Dialog className={styles.dialog}>
-          <Calendar className={styles.calendar}>
-            <header className={styles.calendarHeader}>
-              <Button slot="previous" className={styles.navButton}>
-                ←
-              </Button>
-              <Heading className={styles.calendarHeading} />
-              <Button slot="next" className={styles.navButton}>
-                →
-              </Button>
-            </header>
-
-            <CalendarGrid className={styles.calendarGrid}>
-              {(date) => (
-                <CalendarCell key={date.toString()} date={date} className={styles.calendarCell} />
-              )}
-            </CalendarGrid>
-          </Calendar>
+          <DatePickerCalendar dateValue={dateValue} />
         </Dialog>
       </Popover>
 

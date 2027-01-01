@@ -290,4 +290,37 @@ describe('useRoomStore — кэширование комнат и делегир
     expect(filtered).toHaveLength(1);
     expect(filtered[0]?.transactionId).toBe('tx-offline-date');
   });
+
+  it('должен относить местную полночь 1 января к январю, а не к декабрю', () => {
+    const januaryFirstTx: TransactionProps = {
+      ...MOCK_TX,
+      transactionId: 'tx-jan-1',
+      type: TRANSACTION_TYPE.EXPENSE,
+      date: {
+        seconds: Math.floor(new Date(2027, 0, 1).getTime() / 1000),
+        nanoseconds: 0,
+      } as unknown as TransactionProps['date'],
+    };
+
+    useRoomStore
+      .getState()
+      .setRoom(createRoomFixture({ roomId: 'room-1', transactions: [januaryFirstTx] }));
+
+    const januaryFiltered = useRoomStore
+      .getState()
+      .getFilteredTransactions(TRANSACTION_TYPE.EXPENSE, {
+        start: new CalendarDate(2027, 1, 1),
+        end: new CalendarDate(2027, 1, 31),
+      });
+    const decemberFiltered = useRoomStore
+      .getState()
+      .getFilteredTransactions(TRANSACTION_TYPE.EXPENSE, {
+        start: new CalendarDate(2026, 12, 1),
+        end: new CalendarDate(2026, 12, 31),
+      });
+
+    expect(januaryFiltered).toHaveLength(1);
+    expect(januaryFiltered[0]?.transactionId).toBe('tx-jan-1');
+    expect(decemberFiltered).toHaveLength(0);
+  });
 });

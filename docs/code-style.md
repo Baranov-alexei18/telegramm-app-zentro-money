@@ -244,7 +244,8 @@ notificationManager.add(
 - **UI & Error Copy Language**: All user-facing strings (labels, placeholders, form validation errors, toast titles, empty states, console error descriptions) must be in **Russian**.
 - **Dates & Numbers**:
   - Persist timestamps in Firestore as `Timestamp`.
-  - Represent calendar filter periods with `CalendarDate` (`@internationalized/date`) in `'UTC'`.
+  - Represent calendar filter periods with `CalendarDate` (`@internationalized/date`).
+  - Match a transaction to a period by the user's local calendar day (`src/lib/calendar-period.ts`).
   - Format monetary/numeric values in UI using `formatSmartNumber`.
 
 ---

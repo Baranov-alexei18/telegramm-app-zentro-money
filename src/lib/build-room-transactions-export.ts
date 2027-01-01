@@ -1,6 +1,7 @@
 import { CalendarDate } from '@internationalized/date';
 
 import { GranularityFields } from '@/constants/granularity';
+import { formatLocalIsoDate, isDateInCalendarPeriod } from '@/lib/calendar-period';
 import { CategoryType } from '@/types/category';
 import { SyncStatus, TransactionProps } from '@/types/transaction';
 import { convertToDate } from '@/utils/convertToDate';
@@ -23,18 +24,15 @@ export type RoomTransactionsExportInput = {
   transactions: TransactionProps[];
 };
 
-const toIsoDate = (value: Date) => value.toISOString().slice(0, 10);
-
-const isInsidePeriod = (transaction: TransactionProps, start: Date, end: Date) => {
+const isInsidePeriod = (
+  transaction: TransactionProps,
+  period: { start: CalendarDate; end: CalendarDate }
+) => {
   const rawDate = transaction.date ?? transaction.createdAt;
 
   if (!rawDate) return false;
 
-  const date = convertToDate(rawDate);
-
-  if (Number.isNaN(date.getTime())) return false;
-
-  return date >= start && date <= end;
+  return isDateInCalendarPeriod(convertToDate(rawDate), period);
 };
 
 export const buildRoomExportFileName = (periodStart: string, periodEnd: string) =>
@@ -50,9 +48,6 @@ export const buildRoomTransactionsExport = ({
   categories,
   transactions,
 }: RoomTransactionsExportInput) => {
-  const start = period.start.toDate('UTC');
-  const end = period.end.toDate('UTC');
-  end.setUTCHours(23, 59, 59, 999);
   const authors = new Map(members.map((member) => [member.id, member.name]));
 
   return {
@@ -73,10 +68,10 @@ export const buildRoomTransactionsExport = ({
       type: category.type,
     })),
     transactions: transactions
-      .filter((transaction) => isInsidePeriod(transaction, start, end))
+      .filter((transaction) => isInsidePeriod(transaction, period))
       .map((transaction) => ({
         id: transaction.transactionId,
-        date: toIsoDate(convertToDate(transaction.date ?? transaction.createdAt!)),
+        date: formatLocalIsoDate(convertToDate(transaction.date ?? transaction.createdAt!)),
         type: transaction.type,
         amount: Number(transaction.amount),
         category: transaction.category.name,
