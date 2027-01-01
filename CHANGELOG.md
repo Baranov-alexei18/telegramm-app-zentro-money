@@ -1,3 +1,15 @@
+# [1.45.0](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/compare/v1.44.1...v1.45.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* относить транзакции к местному календарному дню периода ([ee0eb5c](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/commit/ee0eb5c64786dbca72559b5a46e8eb22ca557326))
+
+
+### Features
+
+* выделить дни соседнего месяца в календаре даты ([0bdc78a](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/commit/0bdc78ae52e6a1e2605a494459662191b61d1b89))
+
 ## [1.44.1](https://github.com/Baranov-alexei18/telegramm-app-zentro-money/compare/v1.44.0...v1.44.1) (2026-12-07)
 
 
