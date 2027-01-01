@@ -5,6 +5,7 @@ import { notificationManager } from '@/components/shared/toast/utils';
 import { RoomUserRole } from '@/constants/room-roles';
 import { TRANSACTION_TYPE } from '@/constants/transaction-type';
 import { applyRoomMemberRemoval } from '@/lib/apply-room-member-change';
+import { isDateInCalendarPeriod } from '@/lib/calendar-period';
 import {
   canDeleteRoomTransaction,
   canModifyRoomTransaction,
@@ -459,10 +460,6 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
 
     if (!room || !period) return [];
 
-    const start = period.start.toDate('UTC');
-    const end = period.end.toDate('UTC');
-    end.setUTCHours(23, 59, 59, 999);
-
     return (
       room.transactions?.filter((t) => {
         if (t.type !== viewType) return false;
@@ -471,11 +468,7 @@ export const useRoomStore = create<RoomStoreState>((set, get) => ({
 
         if (!rawDate) return false;
 
-        const date = convertToDate(rawDate);
-
-        if (Number.isNaN(date.getTime())) return false;
-
-        return date >= start && date <= end;
+        return isDateInCalendarPeriod(convertToDate(rawDate), period);
       }) || []
     );
   },

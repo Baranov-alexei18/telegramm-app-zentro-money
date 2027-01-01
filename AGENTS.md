@@ -24,7 +24,7 @@ Project documentation, including skills in `.cursor/`, is written in English.
 - **Routing**: `react-router` v7 (`createBrowserRouter`)
 - **State Management**: `zustand` v5
 - **Forms**: `react-hook-form` v7 (`useForm` + `Controller`)
-- **UI Primitives & Dates**: `react-aria-components`, `@internationalized/date` (`CalendarDate` in UTC)
+- **UI Primitives & Dates**: `react-aria-components`, `@internationalized/date` (`CalendarDate` periods matched by the user's local calendar day)
 - **Styling & Animations**: CSS Modules (`*.module.css`), CSS custom properties (`src/global.css`), `classnames` (`cn`), `framer-motion`
 - **Icons & Avatars**: `@iconify/react` (`<Icon />`), DiceBear API (`AvatarCircle`)
 - **Charts**: `victory` (`VictoryPie`, `VictoryChart`, `VictoryStack`, `VictoryBar`)
@@ -136,7 +136,7 @@ Always reference collection names from `@/constants/db` (`COLLECTION_USER`, `COL
 
 - **`useUserStore`**: Current `user`, auth `loading` flag, and `updateDataUser`.
 - **`useRoomStore`**: Active `room`, loaded `members`, transactions & categories actions, membership/notification actions, `getFilteredTransactions(viewType, period)`, and offline queue hydration (`hydrateTransactionsFromQueue`).
-- **`useGranularityStore`**: Selected period granularity (`GranularityFields`: `DAY`, `WEEK`, `MONTH`, `YEAR`, `ALL`) and `{ start: CalendarDate, end: CalendarDate }` in UTC.
+- **`useGranularityStore`**: Selected period granularity (`GranularityFields`: `DAY`, `WEEK`, `MONTH`, `YEAR`, `ALL`) and `{ start: CalendarDate, end: CalendarDate }`.
 - **`useAppStore`**: Stack-based `BottomSheet` state (`bottomSheets`, `openBottomSheet`, `closeTopBottomSheet`, `isTopSheet`) supporting nested sheets (e.g., opening category picker inside transaction form).
 
 ### Offline-First & Sync Strategy
@@ -189,7 +189,7 @@ Always reference collection names from `@/constants/db` (`COLLECTION_USER`, `COL
 ### 5. Dates & Numbers
 
 - Store transaction and entity timestamps in Firestore as `Timestamp` (use `@/utils/convertDateToTimestamp`, `@/utils/convertToDate`, `@/utils/dateValueToDate`).
-- Represent calendar filter ranges with `CalendarDate` (`@internationalized/date`) in `'UTC'`.
+- Represent calendar filter ranges with `CalendarDate` (`@internationalized/date`). Match a transaction to a period by the user's local calendar day (`@/lib/calendar-period`).
 - Format numeric amounts for UI display using `formatSmartNumber` (`@/utils/formatSmartNumber`).
 
 ### 6. Formatting, Utilities (`src/lib/`), Testing & Git Workflow
